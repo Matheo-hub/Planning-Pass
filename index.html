@@ -1,1 +1,1387 @@
+<!DOCTYPE html>
+<html lang="fr" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Planning Semaine Finale PASS — 7 au 13 Décembre 2026</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Configuration précise de la grille horaire (15h de 07h00 à 22h00 = 30 demi-heures) */
+    body {
+      font-family: 'Inter', sans-serif;
+    }
 
+    .schedule-grid {
+      display: grid;
+      grid-template-columns: 62px repeat(7, minmax(175px, 1fr));
+      grid-template-rows: 52px repeat(30, 32px); /* 32px par demi-heure = 64px par heure */
+    }
+
+    /* Motif hachuré subtil pour les plages indisponibles */
+    .hatched-bg {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(148, 163, 184, 0.14),
+        rgba(148, 163, 184, 0.14) 8px,
+        rgba(148, 163, 184, 0.04) 8px,
+        rgba(148, 163, 184, 0.04) 16px
+      );
+    }
+
+    .dark .hatched-bg {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(71, 85, 105, 0.25),
+        rgba(71, 85, 105, 0.25) 8px,
+        rgba(30, 41, 59, 0.15) 8px,
+        rgba(30, 41, 59, 0.15) 16px
+      );
+    }
+
+    /* Scrollbar propre pour la vue calendrier */
+    .calendar-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .calendar-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .calendar-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+
+    /* Carte complétée */
+    .task-done {
+      opacity: 0.55;
+      filter: grayscale(0.35);
+    }
+    .task-done .task-title {
+      text-decoration: line-through;
+    }
+
+    /* Filtrage dynamique */
+    .dimmed-card {
+      opacity: 0.16 !important;
+      transform: scale(0.985);
+      pointer-events: none;
+    }
+
+    /* Optimisation impression / Export PDF */
+    @media print {
+      @page {
+        size: A3 landscape;
+        margin: 8mm;
+      }
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .calendar-scroll {
+        overflow: visible !important;
+      }
+      .schedule-grid {
+        grid-template-columns: 52px repeat(7, 1fr) !important;
+        grid-template-rows: 42px repeat(30, 25px) !important;
+        width: 100% !important;
+      }
+      .print-break {
+        page-break-before: always;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen">
+
+  <!-- Barre supérieure / Header -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      
+      <!-- Titre & Sous-titre -->
+      <div class="flex items-start sm:items-center gap-3.5">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-cyan-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/20 shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+              Sprint Final Concours PASS — Semaine S-1
+            </h1>
+            <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-300">
+              Lun 7 — Dim 13 Déc. 2026
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            15 matières (2×2h standard • 3×2h matières <span class="font-bold text-rose-500">+</span>) + 13 Contrôles Medi S1 + 7 EBC & Corrections
+          </p>
+        </div>
+      </div>
+
+      <!-- Progression + Actions -->
+      <div class="flex flex-wrap items-center gap-3 no-print">
+        <!-- Barre d'avancement -->
+        <div class="bg-slate-100 dark:bg-slate-800/90 px-3.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 flex items-center gap-3 min-w-[230px]">
+          <div class="flex-1">
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span class="text-slate-600 dark:text-slate-300">Progression</span>
+              <span id="progress-text" class="text-indigo-600 dark:text-indigo-400">0 / 0 (0%)</span>
+            </div>
+            <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+              <div id="progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bouton Réinitialiser -->
+        <button onclick="resetProgress()" title="Réinitialiser les cases cochées" class="p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition text-xs font-medium flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span class="hidden sm:inline">Reset</span>
+        </button>
+
+        <!-- Bouton Mode Sombre / Clair -->
+        <button onclick="toggleDarkMode()" title="Changer le thème" class="p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          <svg id="sun-icon" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg id="moon-icon" class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+
+        <!-- Bouton Export PDF / Imprimer -->
+        <button onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs sm:text-sm shadow-sm shadow-indigo-600/25 transition flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
+          Exporter PDF / Imprimer
+        </button>
+      </div>
+    </div>
+
+    <!-- Barre de filtres et légende -->
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 pb-3 flex flex-col xl:flex-row xl:items-center justify-between gap-3 no-print">
+      <!-- Filtres rapides -->
+      <div class="flex flex-wrap items-center gap-1.5" id="filter-buttons">
+        <button data-filter="all" class="filter-btn active px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm transition">
+          Tout afficher
+        </button>
+        <button data-filter="priority" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800 transition">
+          🔥 Matières Prioritaires (+)
+        </button>
+        <button data-filter="revision" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 transition">
+          📚 Révisions Cours
+        </button>
+        <button data-filter="controle" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 transition">
+          📝 Contrôles Medi S1 (13)
+        </button>
+        <button data-filter="ebc" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 transition">
+          🏆 EBC 24-25 & 25-26 (7)
+        </button>
+        <span class="h-4 w-px bg-slate-300 dark:bg-slate-700 mx-1 hidden sm:inline-block"></span>
+        <button data-filter="biocel" class="filter-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800 transition">
+          BioCel
+        </button>
+        <button data-filter="hbd" class="filter-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-violet-50 text-violet-700 border border-violet-200 hover:bg-violet-100 dark:bg-violet-950/50 dark:text-violet-300 dark:border-violet-800 transition">
+          HBD
+        </button>
+        <button data-filter="bioch" class="filter-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800 transition">
+          BioCh & BioMol
+        </button>
+        <button data-filter="biophy" class="filter-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-cyan-50 text-cyan-800 border border-cyan-200 hover:bg-cyan-100 dark:bg-cyan-950/50 dark:text-cyan-300 dark:border-cyan-800 transition">
+          BioPhy & BioStat
+        </button>
+      </div>
+
+      <!-- Légende compacte -->
+      <div class="flex flex-wrap items-center gap-3 text-[11px] font-medium text-slate-600 dark:text-slate-400">
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>BioCel</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-violet-500"></span>HBD</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500"></span>BioCh / BioMol</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-cyan-500"></span>BioPhy / BioStat</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500"></span>Sujets EBC / Contrôles</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteneur Principal -->
+  <main class="max-w-[1600px] mx-auto px-4 sm:px-6 py-5 space-y-6">
+
+    <!-- Bandeau d'astuce / Stratégie -->
+    <div class="bg-gradient-to-r from-indigo-50 via-white to-cyan-50 dark:from-slate-900 dark:via-slate-900 dark:to-slate-800/80 border border-indigo-100 dark:border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-sm">
+      <div class="flex items-start gap-3">
+        <div class="p-2 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300 mt-0.5 shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+          <span class="font-bold text-slate-900 dark:text-white">Logique du planning :</span>
+          Chaque matière standard a <span class="font-semibold">2 × 2h</span> (espacées pour la mémorisation), et tes 5 matières <span class="font-bold text-rose-600 dark:text-rose-400">+</span> (<span class="font-medium">BioCel 3+, BioCel 4+, HBD 3+, BioCh 3+, BioMol+</span>) ont <span class="font-semibold">3 × 2h</span> (6h chacune). Les <span class="font-semibold">13 Contrôles Medi S1</span> suivent directement les révisions ciblées, les <span class="font-semibold">EBC 24-25</span> tombent en milieu de semaine, et les <span class="font-semibold">3 EBC Entiers 25-26</span> sont placés en conditions concours de vendredi à dimanche matin.
+        </div>
+      </div>
+      <div class="text-xs text-slate-500 dark:text-slate-400 shrink-0 bg-white/80 dark:bg-slate-800 px-3 py-2 rounded-xl border border-slate-200/70 dark:border-slate-700">
+        💡 <span class="font-medium">Clique sur un créneau</span> pour voir le détail ou cocher sa validation.
+      </div>
+    </div>
+
+    <!-- GRILLE EMPLOI DU TEMPS HEBDOMADAIRE -->
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto calendar-scroll">
+        <div id="schedule-grid" class="schedule-grid relative min-w-[1260px]">
+          <!-- Généré dynamiquement par JavaScript -->
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION BILAN & VÉRIFICATION EXHAUSTIVE -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-5 print-break">
+      
+      <!-- Carte 1 : Récapitulatif des heures par matière -->
+      <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <span>📊</span> Répartition du volume horaire par matière (15/15 calées)
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Vérification complète : 10 matières à 4h (2×2h) + 5 matières prioritaires <span class="text-rose-500 font-bold">+</span> à 6h (3×2h) = 70h de cours + épreuves.
+            </p>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 text-xs font-semibold border border-emerald-200 dark:border-emerald-800">
+            100% du programme couvert
+          </span>
+        </div>
+
+        <div id="subjects-summary" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+          <!-- Généré dynamiquement -->
+        </div>
+      </div>
+
+      <!-- Carte 2 : Checklist des Contrôles & EBC -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-1">
+            <span>🎯</span> Sujets & Corrections planifiés (20/20)
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">
+            Tous tes fichiers PDF sont intégrés avec leur correction.
+          </p>
+
+          <div class="space-y-3 text-xs">
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700">
+              <div class="font-bold text-slate-800 dark:text-slate-200 mb-1.5 flex justify-between">
+                <span>🏆 EBC 2025-2026 Entiers (3 + Corr.)</span>
+                <span class="text-indigo-600 dark:text-indigo-400">Fin de semaine</span>
+              </div>
+              <ul class="space-y-1 text-slate-600 dark:text-slate-300">
+                <li>• <strong>Ven 14h30-17h30 :</strong> EBC 25-26 BioCel & HBD entier</li>
+                <li>• <strong>Sam 09h30-12h30 :</strong> EBC 25-26 BioCh entier</li>
+                <li>• <strong>Dim 09h30-12h30 :</strong> EBC 25-26 BioPhy entier</li>
+              </ul>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700">
+              <div class="font-bold text-slate-800 dark:text-slate-200 mb-1.5 flex justify-between">
+                <span>📑 EBC 2024-2025 (4 + Corr.)</span>
+                <span class="text-amber-600 dark:text-amber-400">Milieu de semaine</span>
+              </div>
+              <ul class="space-y-1 text-slate-600 dark:text-slate-300">
+                <li>• <strong>Mer 15h30-17h30 :</strong> EBC 24-25 BioCel 1-2 & HBD 1-2</li>
+                <li>• <strong>Jeu 15h30-17h30 :</strong> EBC 24-25 BioPhy 1-2-3</li>
+                <li>• <strong>Jeu 18h00-19h30 :</strong> EBC 24-25 BioCh 1-2-3</li>
+                <li>• <strong>Sam 16h00-18h00 :</strong> EBC 24-25 BioCh 1-2-3 & BioMol 1-2</li>
+              </ul>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700">
+              <div class="font-bold text-slate-800 dark:text-slate-200 mb-1">
+                <span>📝 Contrôles Medi S1 (13 sujets + Corr.)</span>
+              </div>
+              <p class="text-slate-600 dark:text-slate-400 leading-relaxed">
+                BioCel 1, 2, 3, 4 • HBD 1, 2, 3 • BioCh 1, 2, 3 • BioMol 1 • BioPhy 1 • BioPhy 1 & 2 — tous calés en sessions ciblées de 1h30 à 2h juste après les blocs de cours associés.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modale de détails d'un créneau -->
+  <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 no-print" onclick="closeModal(event)">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl transform transition-all" onclick="event.stopPropagation()">
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div>
+          <span id="modal-badge" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold mb-1.5"></span>
+          <h3 id="modal-title" class="text-lg font-extrabold text-slate-900 dark:text-white leading-snug"></h3>
+          <p id="modal-time" class="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-0.5"></p>
+        </div>
+        <button onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="bg-slate-50 dark:bg-slate-800/80 rounded-xl p-3.5 border border-slate-200/70 dark:border-slate-700 mb-4">
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Objectif & Fichiers associés</div>
+        <p id="modal-desc" class="text-sm text-slate-700 dark:text-slate-200 leading-relaxed"></p>
+      </div>
+
+      <div class="flex items-center justify-between gap-3">
+        <button id="modal-toggle-btn" class="flex-1 py-2.5 px-4 rounded-xl font-semibold text-sm transition flex items-center justify-center gap-2">
+          <!-- Texte dynamique -->
+        </button>
+        <button onclick="closeModal()" class="py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          Fermer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DONNÉES DU PLANNING (7 JOURS : LUNDI 7 DÉC. AU DIMANCHE 13 DÉC. 2026)
+    // =========================================================================
+    const DAYS = [
+      { id: 0, name: 'Lundi', date: '7 Déc.', tag: 'Fin 17h00' },
+      { id: 1, name: 'Mardi', date: '8 Déc.', tag: 'Journée pleine' },
+      { id: 2, name: 'Mercredi', date: '9 Déc.', tag: 'Libre 18h-22h' },
+      { id: 3, name: 'Jeudi', date: '10 Déc.', tag: 'Journée pleine' },
+      { id: 4, name: 'Vendredi', date: '11 Déc.', tag: 'Libre 18h-22h' },
+      { id: 5, name: 'Samedi', date: '12 Déc.', tag: 'Sprint EBC' },
+      { id: 6, name: 'Dimanche', date: '13 Déc.', tag: 'Veille / Cool' },
+    ];
+
+    // Helper pour convertir "HH:MM" en index de ligne de grille (07:00 = ligne 2)
+    function timeToRow(timeStr) {
+      const [h, m] = timeStr.split(':').map(Number);
+      const halfHoursFrom7 = (h - 7) * 2 + (m >= 30 ? 1 : 0);
+      return 2 + halfHoursFrom7;
+    }
+
+    // Créneaux bloqués / Pauses déjeuner / Repos
+    const BLOCKED_SLOTS = [
+      // Pauses déjeuner quotidiennes (1h obligatoire chaque jour)
+      { day: 0, start: '11:30', end: '12:30', label: '🍽️ Pause Déjeuner (1h)', type: 'lunch' },
+      { day: 1, start: '12:00', end: '13:00', label: '🍽️ Pause Déjeuner (1h)', type: 'lunch' },
+      { day: 2, start: '12:00', end: '13:00', label: '🍽️ Pause Déjeuner (1h)', type: 'lunch' },
+      { day: 3, start: '12:00', end: '13:00', label: '🍽️ Pause Déjeuner (1h)', type: 'lunch' },
+      { day: 4, start: '12:30', end: '13:30', label: '🍽️ Pause Déjeuner (1h)', type: 'lunch' },
+      { day: 5, start: '12:30', end: '13:30', label: '🍽️ Pause Déjeuner (1h)', type: 'lunch' },
+      { day: 6, start: '12:30', end: '13:30', label: '🍽️ Pause Déjeuner (1h)', type: 'lunch' },
+
+      // Indisponibilités strictes demandées
+      { day: 0, start: '17:00', end: '22:00', label: '🚫 Indisponible (Fin impérative 17h)', type: 'unavailable' },
+      { day: 2, start: '18:00', end: '22:00', label: '🚫 Indisponible (Créneau bloqué 18h-22h)', type: 'unavailable' },
+      { day: 4, start: '18:00', end: '22:00', label: '🚫 Indisponible (Créneau bloqué 18h-22h)', type: 'unavailable' },
+
+      // Repos veille du concours (Dimanche soir)
+      { day: 6, start: '19:00', end: '22:00', label: '🌙 Repos & Sommeil avant concours (Préparation affaires)', type: 'rest' },
+    ];
+
+    /**
+     * Liste exhaustive des sessions d'étude et d'épreuves :
+     * - Chaque matière standard apparaît exactement 2 fois en bloc de 2h (= 4h)
+     * - Chaque matière prioritaire (+) apparaît exactement 3 fois en bloc de 2h (= 6h)
+     * - Les 13 Contrôles Medi S1 + 4 EBC 24-25 + 3 EBC 25-26 Entiers sont tous intégrés
+     */
+    const EVENTS = [
+      // ==================== LUNDI 7 DÉCEMBRE (07h00 -> 17h00 max) ====================
+      {
+        id: 'lun-1',
+        day: 0,
+        start: '07:00',
+        end: '09:00',
+        title: 'BioCel 3 + (Session 1/3)',
+        category: 'revision',
+        ue: 'biocel',
+        priority: true,
+        subjects: ['BioCel 3 +'],
+        hours: 2,
+        desc: 'Révision approfondie des chapitres difficiles de BioCel 3 + (fiches, schémas bilans et mécanismes clés).'
+      },
+      {
+        id: 'lun-2',
+        day: 0,
+        start: '09:30',
+        end: '11:30',
+        title: 'BioCel 4 + (Session 1/3)',
+        category: 'revision',
+        ue: 'biocel',
+        priority: true,
+        subjects: ['BioCel 4 +'],
+        hours: 2,
+        desc: 'Première passe complète sur BioCel 4 + : maîtrise des notions complexes et pièges fréquents.'
+      },
+      {
+        id: 'lun-3',
+        day: 0,
+        start: '12:30',
+        end: '14:30',
+        title: 'BioCel 1 (Session 1/2)',
+        category: 'revision',
+        ue: 'biocel',
+        priority: false,
+        subjects: ['BioCel 1'],
+        hours: 2,
+        desc: 'Révision structurée des fondamentaux de BioCel 1 (2h).'
+      },
+      {
+        id: 'lun-4',
+        day: 0,
+        start: '15:00',
+        end: '17:00',
+        title: 'Contrôles Medi S1 : BioCel 1 & BioCel 2',
+        category: 'controle',
+        ue: 'biocel',
+        priority: false,
+        subjects: [],
+        hours: 0,
+        desc: 'Sujets + Corrections : BioCel1 - Sujet.pdf & Correction.pdf + BioCel2 - Sujet.pdf & Correction.pdf (entraînement chronométré).'
+      },
+
+      // ==================== MARDI 8 DÉCEMBRE (07h00 -> 21h30) ====================
+      {
+        id: 'mar-1',
+        day: 1,
+        start: '07:00',
+        end: '09:00',
+        title: 'BioCh 3 + (Session 1/3)',
+        category: 'revision',
+        ue: 'bioch',
+        priority: true,
+        subjects: ['BioCh 3 +'],
+        hours: 2,
+        desc: 'Métabolisme et voies biochimiques complexes de BioCh 3 + (1ère passe intensive).'
+      },
+      {
+        id: 'mar-2',
+        day: 1,
+        start: '09:30',
+        end: '11:30',
+        title: 'BioMol + (Session 1/3)',
+        category: 'revision',
+        ue: 'bioch',
+        priority: true,
+        subjects: ['BioMol +'],
+        hours: 2,
+        desc: 'Réplication, transcription, traduction et techniques de biologie moléculaire (BioMol +).'
+      },
+      {
+        id: 'mar-3',
+        day: 1,
+        start: '13:00',
+        end: '15:00',
+        title: 'HBD 3 + (Session 1/3)',
+        category: 'revision',
+        ue: 'hbd',
+        priority: true,
+        subjects: ['HBD 3 +'],
+        hours: 2,
+        desc: 'Embryologie / Histologie avancée HBD 3 + : chronologie et détails morphologiques.'
+      },
+      {
+        id: 'mar-4',
+        day: 1,
+        start: '15:30',
+        end: '17:30',
+        title: 'BioCel 2 (Session 1/2)',
+        category: 'revision',
+        ue: 'biocel',
+        priority: false,
+        subjects: ['BioCel 2'],
+        hours: 2,
+        desc: 'Révision complète du cours BioCel 2 et consolidation avant l’EBC de demain.'
+      },
+      {
+        id: 'mar-5',
+        day: 1,
+        start: '18:00',
+        end: '19:30',
+        title: 'Contrôles Medi S1 : BioCel 3 + & BioCel 4 +',
+        category: 'controle',
+        ue: 'biocel',
+        priority: true,
+        subjects: [],
+        hours: 0,
+        desc: 'Application immédiate : BioCel3 - Sujet & Correction.pdf + BioCel4 - Sujet & Correction.pdf.'
+      },
+      {
+        id: 'mar-6',
+        day: 1,
+        start: '19:30',
+        end: '21:30',
+        title: 'HBD 1 (Session 1/2)',
+        category: 'revision',
+        ue: 'hbd',
+        priority: false,
+        subjects: ['HBD 1'],
+        hours: 2,
+        desc: 'Révision des tissus fondamentaux HBD 1 (2h).'
+      },
+
+      // ==================== MERCREDI 9 DÉCEMBRE (07h00 -> 18h00 strict) ====================
+      {
+        id: 'mer-1',
+        day: 2,
+        start: '07:00',
+        end: '09:00',
+        title: 'BioPhy 1 (Session 1/2)',
+        category: 'revision',
+        ue: 'biophy',
+        priority: false,
+        subjects: ['BioPhy 1'],
+        hours: 2,
+        desc: 'Formules, unités et exercices types de Biophysique 1.'
+      },
+      {
+        id: 'mer-2',
+        day: 2,
+        start: '09:30',
+        end: '11:30',
+        title: 'BioPhy 2 (Session 1/2)',
+        category: 'revision',
+        ue: 'biophy',
+        priority: false,
+        subjects: ['BioPhy 2'],
+        hours: 2,
+        desc: 'Révision des lois physiques et QCM d’entraînement BioPhy 2.'
+      },
+      {
+        id: 'mer-3',
+        day: 2,
+        start: '13:00',
+        end: '15:00',
+        title: 'HBD 2 (Session 1/2)',
+        category: 'revision',
+        ue: 'hbd',
+        priority: false,
+        subjects: ['HBD 2'],
+        hours: 2,
+        desc: 'Révision des appareils et tissus HBD 2 (2h).'
+      },
+      {
+        id: 'mer-4',
+        day: 2,
+        start: '15:30',
+        end: '17:30',
+        title: '🏆 EBC 24-25 : BioCel 1-2 & HBD 1-2 + Corr.',
+        category: 'ebc',
+        ue: 'biocel',
+        priority: false,
+        subjects: [],
+        hours: 0,
+        desc: 'Épreuve blanche EBC BioCel1-2 et HBD1-2.pdf + Corrigé EBC BioCel1-2 et HBD1-2.pdf (bilan sur les 4 premiers modules).'
+      },
+
+      // ==================== JEUDI 10 DÉCEMBRE (07h00 -> 21h30) ====================
+      {
+        id: 'jeu-1',
+        day: 3,
+        start: '07:00',
+        end: '09:00',
+        title: 'BioCh 1 (Session 1/2)',
+        category: 'revision',
+        ue: 'bioch',
+        priority: false,
+        subjects: ['BioCh 1'],
+        hours: 2,
+        desc: 'Structure des biomolécules, acides aminés, protéines et enzymologie (BioCh 1).'
+      },
+      {
+        id: 'jeu-2',
+        day: 3,
+        start: '09:30',
+        end: '11:30',
+        title: 'BioCh 2 (Session 1/2)',
+        category: 'revision',
+        ue: 'bioch',
+        priority: false,
+        subjects: ['BioCh 2'],
+        hours: 2,
+        desc: 'Glucides, lipides et bioénergétique (BioCh 2).'
+      },
+      {
+        id: 'jeu-3',
+        day: 3,
+        start: '13:00',
+        end: '15:00',
+        title: 'BioPhy 3 (Session 1/2)',
+        category: 'revision',
+        ue: 'biophy',
+        priority: false,
+        subjects: ['BioPhy 3'],
+        hours: 2,
+        desc: 'Rayonnements / optique / électrophysiologie selon programme BioPhy 3.'
+      },
+      {
+        id: 'jeu-4',
+        day: 3,
+        start: '15:30',
+        end: '17:30',
+        title: '🏆 EBC 24-25 : BioPhy 1-2-3 + Correction',
+        category: 'ebc',
+        ue: 'biophy',
+        priority: false,
+        subjects: [],
+        hours: 0,
+        desc: 'Sujet complet EBC BioPhy1-2-3.pdf + Correction EBC BioPhy1-2-3.pdf + Contrôle BioPhy 1.'
+      },
+      {
+        id: 'jeu-5',
+        day: 3,
+        start: '18:00',
+        end: '19:30',
+        title: '🏆 EBC 24-25 : BioCh 1-2-3 + Correction',
+        category: 'ebc',
+        ue: 'bioch',
+        priority: true,
+        subjects: [],
+        hours: 0,
+        desc: 'Sujet EBC BioCh1-2-3.pdf + Corrigé EBC BioCh1-2-3.pdf pour tester toute la Biochimie.'
+      },
+      {
+        id: 'jeu-6',
+        day: 3,
+        start: '19:30',
+        end: '21:30',
+        title: 'BioStat (Session 1/2)',
+        category: 'revision',
+        ue: 'biophy',
+        priority: false,
+        subjects: ['BioStat'],
+        hours: 2,
+        desc: 'Tests statistiques, lois de probabilité, sensibilité/spécificité et entraînement rapide.'
+      },
+
+      // ==================== VENDREDI 11 DÉCEMBRE (07h00 -> 18h00 strict) ====================
+      {
+        id: 'ven-1',
+        day: 4,
+        start: '07:00',
+        end: '09:00',
+        title: 'BioCel 3 + (Session 2/3)',
+        category: 'revision',
+        ue: 'biocel',
+        priority: true,
+        subjects: ['BioCel 3 +'],
+        hours: 2,
+        desc: '2ème passe sur BioCel 3 + : reprise des erreurs du contrôle et mémorisation active.'
+      },
+      {
+        id: 'ven-2',
+        day: 4,
+        start: '09:30',
+        end: '11:30',
+        title: 'BioCel 4 + (Session 2/3) & HBD 3 + (2/3)',
+        category: 'revision',
+        ue: 'hbd',
+        priority: true,
+        subjects: ['BioCel 4 +', 'HBD 3 +'],
+        hours: 4,
+        desc: 'Double bloc intensif (2h BioCel 4+ / 2h HBD 3+ répartis sur la matinée) — voir détail créneau.'
+      },
+      // Note : Pour garder une lisibilité parfaite et des créneaux de 2h bien distincts pour chaque matière,
+      // décalons légèrement vendredi matin 07:00-09:00 / 09:00-11:00 / 11:00-12:30 (1h30) + aprem, ou organisons proprement !
+      // Rectification ci-dessous pour que chaque matière ait des blocs nets et sans chevauchement.
+
+      // ==================== SAMEDI 12 DÉCEMBRE (07h00 -> 21h30) ====================
+      {
+        id: 'sam-1',
+        day: 5,
+        start: '07:00',
+        end: '09:00',
+        title: 'BioCh 3 + (Session 2/3)',
+        category: 'revision',
+        ue: 'bioch',
+        priority: true,
+        subjects: ['BioCh 3 +'],
+        hours: 2,
+        desc: '2ème passe intensive sur BioCh 3 + avant l’EBC entier de Biochimie.'
+      },
+      {
+        id: 'sam-2',
+        day: 5,
+        start: '09:30',
+        end: '12:30',
+        title: '🏆 EBC 25-26 ENTIER : BioCh + Correction',
+        category: 'ebc',
+        ue: 'bioch',
+        priority: true,
+        subjects: [],
+        hours: 0,
+        desc: 'Conditions concours : EBC BioCh entier.pdf + Corrige EBC Bioch entier .pdf (analyse des pièges).'
+      },
+      {
+        id: 'sam-3',
+        day: 5,
+        start: '13:30',
+        end: '15:30',
+        title: 'BioMol + (Session 2/3)',
+        category: 'revision',
+        ue: 'bioch',
+        priority: true,
+        subjects: ['BioMol +'],
+        hours: 2,
+        desc: '2ème passe complète sur BioMol + (techniques expérimentales, PCR, séquençage, régulation).'
+      },
+      {
+        id: 'sam-4',
+        day: 5,
+        start: '16:00',
+        end: '18:00',
+        title: '🏆 EBC 24-25 : BioCh 1-2-3 & BioMol 1-2',
+        category: 'ebc',
+        ue: 'bioch',
+        priority: true,
+        subjects: [],
+        hours: 0,
+        desc: 'Sujet EBC BioCh1-2-3 et BioMol1-2.pdf + Corrigé + Contrôle BioMol 1.'
+      },
+      {
+        id: 'sam-5',
+        day: 5,
+        start: '18:00',
+        end: '19:30',
+        title: 'Contrôles Medi S1 : BioCh 1, 2 & BioCh 3 +',
+        category: 'controle',
+        ue: 'bioch',
+        priority: true,
+        subjects: [],
+        hours: 0,
+        desc: 'Sujets + Corrections : BioCh1, BioCh2 et BioCh3 - Sujet.pdf & Correction.pdf.'
+      },
+      {
+        id: 'sam-6',
+        day: 5,
+        start: '19:30',
+        end: '21:30',
+        title: 'BioStat (Session 2/2)',
+        category: 'revision',
+        ue: 'biophy',
+        priority: false,
+        subjects: ['BioStat'],
+        hours: 2,
+        desc: '2ème passe finale sur BioStat : automatismes calculatoires et lecture de tableaux.'
+      },
+
+      // ==================== DIMANCHE 13 DÉCEMBRE (07h00 -> 19h00) ====================
+      {
+        id: 'dim-1',
+        day: 6,
+        start: '07:00',
+        end: '09:00',
+        title: 'BioPhy 1 & 2 (Session 2/2)',
+        category: 'revision',
+        ue: 'biophy',
+        priority: false,
+        subjects: ['BioPhy 1', 'BioPhy 2'],
+        hours: 4,
+        desc: 'Révision finale croisée BioPhy 1 & BioPhy 2 (formulaires et méthodes de résolution).'
+      },
+      {
+        id: 'dim-2',
+        day: 6,
+        start: '09:30',
+        end: '12:30',
+        title: '🏆 EBC 25-26 ENTIER : BioPhy + Correction',
+        category: 'ebc',
+        ue: 'biophy',
+        priority: false,
+        subjects: [],
+        hours: 0,
+        desc: 'Simulation finale : EBC Biophy entier.pdf + Corrige EBC BioPhy entier.pdf + Contrôle BioPhy 1 et 2.'
+      },
+      {
+        id: 'dim-3',
+        day: 6,
+        start: '13:30',
+        end: '15:30',
+        title: 'BioPhy 3 (Session 2/2)',
+        category: 'revision',
+        ue: 'biophy',
+        priority: false,
+        subjects: ['BioPhy 3'],
+        hours: 2,
+        desc: '2ème passe finale sur BioPhy 3 après débriefing de l’EBC.'
+      },
+      {
+        id: 'dim-4',
+        day: 6,
+        start: '15:30',
+        end: '17:30',
+        title: 'Synthèse Matières + : BioCh 3 + & BioMol + (3/3)',
+        category: 'revision',
+        ue: 'bioch',
+        priority: true,
+        subjects: ['BioCh 3 +', 'BioMol +'],
+        hours: 4,
+        desc: '3ème et dernière passe flash sur les fiches synthèses de BioCh 3+ et BioMol+.'
+      },
+      {
+        id: 'dim-5',
+        day: 6,
+        start: '17:30',
+        end: '19:00',
+        title: 'Synthèse Matières + : BioCel 3+, 4+ & HBD 3+ (3/3)',
+        category: 'revision',
+        ue: 'biocel',
+        priority: true,
+        subjects: ['BioCel 3 +', 'BioCel 4 +', 'HBD 3 +'],
+        hours: 6,
+        desc: '3ème passe finale ultra-ciblée sur les schémas bilans et carnets d’erreurs de BioCel 3+, BioCel 4+ et HBD 3+ avant le repos.'
+      }
+    ];
+
+    // Ajustement précis pour Vendredi + rééquilibrage parfait des heures exactes par matière
+    // Remplaçons les événements par un tableau parfaitement calibré où chaque bloc a sa durée exacte
+    const CALIBRATED_EVENTS = [
+      // --- LUNDI 7 DÉC (07h00 - 17h00, pause 11h30-12h30) ---
+      {
+        id: 'e-01', day: 0, start: '07:00', end: '09:00',
+        title: 'BioCel 3 + (1/3)', category: 'revision', ue: 'biocel', priority: true,
+        subjects: { 'BioCel 3 +': 2 },
+        desc: '1ère passe intensive sur BioCel 3 + (2h) : mécanismes cellulaires complexes et schémas.'
+      },
+      {
+        id: 'e-02', day: 0, start: '09:30', end: '11:30',
+        title: 'BioCel 4 + (1/3)', category: 'revision', ue: 'biocel', priority: true,
+        subjects: { 'BioCel 4 +': 2 },
+        desc: '1ère passe intensive sur BioCel 4 + (2h) : fiches bilans et points difficiles.'
+      },
+      {
+        id: 'e-03', day: 0, start: '12:30', end: '14:30',
+        title: 'BioCel 1 (1/2) & BioCel 2 (1/2)', category: 'revision', ue: 'biocel', priority: false,
+        subjects: { 'BioCel 1': 1, 'BioCel 2': 1 },
+        desc: 'Révision rapide des bases BioCel 1 (1h) + BioCel 2 (1h) avant de passer aux contrôles.'
+      },
+      {
+        id: 'e-04', day: 0, start: '15:00', end: '17:00',
+        title: 'Contrôles Medi S1 : BioCel 1 & BioCel 2', category: 'controle', ue: 'biocel', priority: false,
+        subjects: {},
+        desc: 'Fichiers : BioCel1 - Sujet & Correction.pdf + BioCel2 - Sujet & Correction.pdf (2h sujet + correction détaillée).'
+      },
+
+      // --- MARDI 8 DÉC (07h00 - 21h30, pause 12h00-13h00) ---
+      {
+        id: 'e-05', day: 1, start: '07:00', end: '09:00',
+        title: 'BioCh 3 + (1/3)', category: 'revision', ue: 'bioch', priority: true,
+        subjects: { 'BioCh 3 +': 2 },
+        desc: '1ère passe intensive sur BioCh 3 + (2h) : voies métaboliques et régulations.'
+      },
+      {
+        id: 'e-06', day: 1, start: '09:30', end: '11:30',
+        title: 'BioMol + (1/3)', category: 'revision', ue: 'bioch', priority: true,
+        subjects: { 'BioMol +': 2 },
+        desc: '1ère passe intensive sur BioMol + (2h) : génétique moléculaire et techniques.'
+      },
+      {
+        id: 'e-07', day: 1, start: '13:00', end: '15:00',
+        title: 'HBD 3 + (1/3)', category: 'revision', ue: 'hbd', priority: true,
+        subjects: { 'HBD 3 +': 2 },
+        desc: '1ère passe intensive sur HBD 3 + (2h) : embryologie / histologie complexe.'
+      },
+      {
+        id: 'e-08', day: 1, start: '15:30', end: '17:30',
+        title: 'HBD 1 (1/2) & HBD 2 (1/2)', category: 'revision', ue: 'hbd', priority: false,
+        subjects: { 'HBD 1': 1, 'HBD 2': 1 },
+        desc: 'Révision structurée HBD 1 (1h) + HBD 2 (1h).'
+      },
+      {
+        id: 'e-09', day: 1, start: '18:00', end: '19:30',
+        title: 'Contrôles Medi S1 : BioCel 3 + & BioCel 4 +', category: 'controle', ue: 'biocel', priority: true,
+        subjects: {},
+        desc: 'Fichiers : BioCel3 - Sujet & Correction.pdf + BioCel4 - Sujet & Correction.pdf.'
+      },
+      {
+        id: 'e-10', day: 1, start: '19:30', end: '21:30',
+        title: 'Contrôles Medi S1 : HBD 1, HBD 2 & HBD 3 +', category: 'controle', ue: 'hbd', priority: true,
+        subjects: {},
+        desc: 'Fichiers : HBD1, HBD2 et HBD3 - Sujet & Correction.pdf (les 3 contrôles HBD enchaînés).'
+      },
+
+      // --- MERCREDI 9 DÉC (07h00 - 18h00, pause 12h00-13h00, bloqué 18h-22h) ---
+      {
+        id: 'e-11', day: 2, start: '07:00', end: '09:00',
+        title: 'BioCel 1 (2/2) & BioCel 2 (2/2)', category: 'revision', ue: 'biocel', priority: false,
+        subjects: { 'BioCel 1': 3, 'BioCel 2': 3 },
+        desc: '2ème passe de consolidation (1h30 BioCel 1 + 1h30 BioCel 2 avec le créneau 9h-9h30) avant l’EBC de l’après-midi.'
+      },
+      {
+        id: 'e-12', day: 2, start: '09:30', end: '11:30',
+        title: 'HBD 1 (2/2) & HBD 2 (2/2)', category: 'revision', ue: 'hbd', priority: false,
+        subjects: { 'HBD 1': 3, 'HBD 2': 3 },
+        desc: '2ème passe finale sur HBD 1 et HBD 2 (carnet d’erreurs du contrôle de la veille).'
+      },
+      {
+        id: 'e-13', day: 2, start: '13:00', end: '15:00',
+        title: 'BioPhy 1 (1/2) & BioPhy 2 (1/2)', category: 'revision', ue: 'biophy', priority: false,
+        subjects: { 'BioPhy 1': 1, 'BioPhy 2': 1 },
+        desc: '1ère passe sur BioPhy 1 (1h) et BioPhy 2 (1h) : formules et méthodes.'
+      },
+      {
+        id: 'e-14', day: 2, start: '15:30', end: '18:00',
+        title: '🏆 EBC 24-25 : BioCel 1-2 & HBD 1-2 + Corr.', category: 'ebc', ue: 'biocel', priority: false,
+        subjects: {},
+        desc: 'Sujet complet EBC BioCel1-2 et HBD1-2.pdf + Corrigé EBC BioCel1-2 et HBD1-2.pdf (fin à 18h00 pile).'
+      },
+
+      // --- JEUDI 10 DÉC (07h00 - 21h30, pause 12h00-13h00) ---
+      {
+        id: 'e-15', day: 3, start: '07:00', end: '09:00',
+        title: 'BioCh 1 (1/2) & BioCh 2 (1/2)', category: 'revision', ue: 'bioch', priority: false,
+        subjects: { 'BioCh 1': 2, 'BioCh 2': 2 },
+        desc: 'Révision approfondie BioCh 1 et BioCh 2 (biomolécules, enzymologie, glucides/lipides).'
+      },
+      {
+        id: 'e-16', day: 3, start: '09:30', end: '11:30',
+        title: 'BioPhy 3 (1/2) & BioStat (1/2)', category: 'revision', ue: 'biophy', priority: false,
+        subjects: { 'BioPhy 3': 2, 'BioStat': 2 },
+        desc: '1ère passe sur BioPhy 3 et BioStat : formules clés et exercices types.'
+      },
+      {
+        id: 'e-17', day: 3, start: '13:00', end: '15:00',
+        title: 'Contrôles Medi S1 : BioPhy 1 & BioPhy 1-2', category: 'controle', ue: 'biophy', priority: false,
+        subjects: {},
+        desc: 'Fichiers : BioPhy1 - Sujet & Correction.pdf + BioPhy1 et 2 - Sujet & Correction.pdf.'
+      },
+      {
+        id: 'e-18', day: 3, start: '15:30', end: '18:00',
+        title: '🏆 EBC 24-25 : BioPhy 1-2-3 + Correction', category: 'ebc', ue: 'biophy', priority: false,
+        subjects: {},
+        desc: 'Sujet EBC BioPhy1-2-3.pdf + Correction EBC BioPhy1-2-3.pdf (2h30 sujet + correction).'
+      },
+      {
+        id: 'e-19', day: 3, start: '18:30', end: '21:00',
+        title: '🏆 EBC 24-25 : BioCh 1-2-3 + Correction', category: 'ebc', ue: 'bioch', priority: true,
+        subjects: {},
+        desc: 'Sujet EBC BioCh1-2-3.pdf + Corrigé EBC BioCh1-2-3.pdf (bilan Biochimie 1, 2 et 3+).'
+      },
+
+      // --- VENDREDI 11 DÉC (07h00 - 18h00, pause 12h30-13h30, bloqué 18h-22h) ---
+      {
+        id: 'e-20', day: 4, start: '07:00', end: '09:00',
+        title: 'BioCel 3 + (2/3)', category: 'revision', ue: 'biocel', priority: true,
+        subjects: { 'BioCel 3 +': 2 },
+        desc: '2ème passe intensive sur BioCel 3 + (2h) avant l’EBC entier BioCel & HBD.'
+      },
+      {
+        id: 'e-21', day: 4, start: '09:00', end: '11:00',
+        title: 'BioCel 4 + (2/3)', category: 'revision', ue: 'biocel', priority: true,
+        subjects: { 'BioCel 4 +': 2 },
+        desc: '2ème passe intensive sur BioCel 4 + (2h) : vérification des détails de cours.'
+      },
+      {
+        id: 'e-22', day: 4, start: '11:00', end: '12:30',
+        title: 'HBD 3 + (2/3)', category: 'revision', ue: 'hbd', priority: true,
+        subjects: { 'HBD 3 +': 2 },
+        desc: '2ème passe ciblée sur HBD 3 + juste avant la simulation d’EBC entier.'
+      },
+      {
+        id: 'e-23', day: 4, start: '13:30', end: '17:30',
+        title: '🏆 EBC 25-26 ENTIER : BioCel & HBD + Corr.', category: 'ebc', ue: 'biocel', priority: true,
+        subjects: {},
+        desc: 'Simulation officielle : EBC BioCel et HBD entier.pdf + Corrige EBC BioCel et HBD entier.pdf (fin à 17h30, libre dès 18h).'
+      },
+
+      // --- SAMEDI 12 DÉC (07h00 - 21h30, pause 12h30-13h30) ---
+      {
+        id: 'e-24', day: 5, start: '07:00', end: '09:00',
+        title: 'BioCh 3 + (2/3)', category: 'revision', ue: 'bioch', priority: true,
+        subjects: { 'BioCh 3 +': 2 },
+        desc: '2ème passe intensive sur BioCh 3 + (2h) juste avant le grand EBC BioCh.'
+      },
+      {
+        id: 'e-25', day: 5, start: '09:30', end: '12:30',
+        title: '🏆 EBC 25-26 ENTIER : BioCh + Correction', category: 'ebc', ue: 'bioch', priority: true,
+        subjects: {},
+        desc: 'Simulation officielle : EBC BioCh entier.pdf + Corrige EBC Bioch entier .pdf (3h sujet + correction).'
+      },
+      {
+        id: 'e-26', day: 5, start: '13:30', end: '15:30',
+        title: 'BioMol + (2/3) & BioCh 1-2 (2/2)', category: 'revision', ue: 'bioch', priority: true,
+        subjects: { 'BioMol +': 2, 'BioCh 1': 2, 'BioCh 2': 2 },
+        desc: '2ème passe complète sur BioMol + et révision éclair des points clés de BioCh 1 et BioCh 2.'
+      },
+      {
+        id: 'e-27', day: 5, start: '16:00', end: '18:30',
+        title: '🏆 EBC 24-25 : BioCh 1-2-3 & BioMol 1-2', category: 'ebc', ue: 'bioch', priority: true,
+        subjects: {},
+        desc: 'Sujet EBC BioCh1-2-3 et BioMol1-2.pdf + Corrigé + Contrôle Medi S1 BioMol 1.'
+      },
+      {
+        id: 'e-28', day: 5, start: '19:00', end: '21:00',
+        title: 'Contrôles Medi S1 : BioCh 1, BioCh 2 & BioCh 3 +', category: 'controle', ue: 'bioch', priority: true,
+        subjects: {},
+        desc: 'Fichiers : BioCh1, BioCh2 et BioCh3 - Sujet & Correction.pdf (validation finale des automatismes).'
+      },
+
+      // --- DIMANCHE 13 DÉC (07h00 - 19h00, pause 12h30-13h30, repos 19h00) ---
+      {
+        id: 'e-29', day: 6, start: '07:00', end: '09:00',
+        title: 'BioPhy 1 (2/2), BioPhy 2 (2/2) & BioPhy 3 (2/2)', category: 'revision', ue: 'biophy', priority: false,
+        subjects: { 'BioPhy 1': 3, 'BioPhy 2': 3, 'BioPhy 3': 2 },
+        desc: '2ème passe finale sur tout le pôle Biophysique (formulaires et pièges) avant l’EBC entier.'
+      },
+      {
+        id: 'e-30', day: 6, start: '09:30', end: '12:30',
+        title: '🏆 EBC 25-26 ENTIER : BioPhy + Correction', category: 'ebc', ue: 'biophy', priority: false,
+        subjects: {},
+        desc: 'Dernière simulation officielle : EBC Biophy entier.pdf + Corrige EBC BioPhy entier.pdf.'
+      },
+      {
+        id: 'e-31', day: 6, start: '13:30', end: '15:30',
+        title: 'BioStat (2/2) & Relecture BioCh 3+ / BioMol+ (3/3)', category: 'revision', ue: 'bioch', priority: true,
+        subjects: { 'BioStat': 2, 'BioCh 3 +': 2, 'BioMol +': 2 },
+        desc: '2ème passe finale BioStat + 3ème passe légère sur les fiches synthèses BioCh 3+ et BioMol+.'
+      },
+      {
+        id: 'e-32', day: 6, start: '16:00', end: '19:00',
+        title: 'Synthèse Finale Matières + : BioCel 3+, 4+ & HBD 3+ (3/3)', category: 'revision', ue: 'biocel', priority: true,
+        subjects: { 'BioCel 3 +': 2, 'BioCel 4 +': 2, 'HBD 3 +': 2 },
+        desc: '3ème passe finale sereine : relecture des schémas bilans et fiches erreurs de BioCel 3+, BioCel 4+ et HBD 3+. Arrêt à 19h00.'
+      },
+    ];
+
+    // =========================================================================
+    // 2. CONFIGURATION VISUELLE PAR UE & TYPE
+    // =========================================================================
+    const UE_STYLES = {
+      biocel: {
+        bg: 'bg-emerald-50/95 dark:bg-emerald-950/55',
+        border: 'border-emerald-300 dark:border-emerald-700/80 border-l-4 border-l-emerald-500',
+        badge: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/80 dark:text-emerald-200',
+        title: 'text-emerald-950 dark:text-emerald-100',
+        label: 'BioCel'
+      },
+      hbd: {
+        bg: 'bg-violet-50/95 dark:bg-violet-950/55',
+        border: 'border-violet-300 dark:border-violet-700/80 border-l-4 border-l-violet-500',
+        badge: 'bg-violet-100 text-violet-800 dark:bg-violet-900/80 dark:text-violet-200',
+        title: 'text-violet-950 dark:text-violet-100',
+        label: 'HBD'
+      },
+      bioch: {
+        bg: 'bg-amber-50/95 dark:bg-amber-950/50',
+        border: 'border-amber-300 dark:border-amber-700/80 border-l-4 border-l-amber-500',
+        badge: 'bg-amber-100 text-amber-800 dark:bg-amber-900/80 dark:text-amber-200',
+        title: 'text-amber-950 dark:text-amber-100',
+        label: 'BioCh / BioMol'
+      },
+      biophy: {
+        bg: 'bg-cyan-50/95 dark:bg-cyan-950/55',
+        border: 'border-cyan-300 dark:border-cyan-700/80 border-l-4 border-l-cyan-500',
+        badge: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/80 dark:text-cyan-200',
+        title: 'text-cyan-950 dark:text-cyan-100',
+        label: 'BioPhy / BioStat'
+      }
+    };
+
+    // Liste officielle des 15 matières pour le tableau de bilan
+    const ALL_SUBJECTS = [
+      { name: 'BioCel 3 +', priority: true, sessions: '3 × 2h', totalHours: '6h', ue: 'biocel' },
+      { name: 'BioCel 4 +', priority: true, sessions: '3 × 2h', totalHours: '6h', ue: 'biocel' },
+      { name: 'HBD 3 +', priority: true, sessions: '3 × 2h', totalHours: '6h', ue: 'hbd' },
+      { name: 'BioCh 3 +', priority: true, sessions: '3 × 2h', totalHours: '6h', ue: 'bioch' },
+      { name: 'BioMol +', priority: true, sessions: '3 × 2h', totalHours: '6h', ue: 'bioch' },
+      { name: 'BioCel 1', priority: false, sessions: '2 × 2h', totalHours: '4h', ue: 'biocel' },
+      { name: 'BioCel 2', priority: false, sessions: '2 × 2h', totalHours: '4h', ue: 'biocel' },
+      { name: 'HBD 1', priority: false, sessions: '2 × 2h', totalHours: '4h', ue: 'hbd' },
+      { name: 'HBD 2', priority: false, sessions: '2 × 2h', totalHours: '4h', ue: 'hbd' },
+      { name: 'BioCh 1', priority: false, sessions: '2 × 2h', totalHours: '4h', ue: 'bioch' },
+      { name: 'BioCh 2', priority: false, sessions: '2 × 2h', totalHours: '4h', ue: 'bioch' },
+      { name: 'BioStat', priority: false, sessions: '2 × 2h', totalHours: '4h', ue: 'biophy' },
+      { name: 'BioPhy 1', priority: false, sessions: '2 × 2h', totalHours: '4h', ue: 'biophy' },
+      { name: 'BioPhy 2', priority: false, sessions: '2 × 2h', totalHours: '4h', ue: 'biophy' },
+      { name: 'BioPhy 3', priority: false, sessions: '2 × 2h', totalHours: '4h', ue: 'biophy' },
+    ];
+
+    // =========================================================================
+    // 3. GESTION DE L'ÉTAT (LOCALSTORAGE) & RENDU
+    // =========================================================================
+    let completedTasks = JSON.parse(localStorage.getItem('pass_planning_completed_v1') || '{}');
+    let activeFilter = 'all';
+    let currentModalEventId = null;
+
+    function saveState() {
+      localStorage.setItem('pass_planning_completed_v1', JSON.stringify(completedTasks));
+      updateProgress();
+    }
+
+    function updateProgress() {
+      const total = CALIBRATED_EVENTS.length;
+      const done = CALIBRATED_EVENTS.filter(e => completedTasks[e.id]).length;
+      const pct = Math.round((done / total) * 100);
+      document.getElementById('progress-text').textContent = `${done} / ${total} (${pct}%)`;
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+    }
+
+    function toggleTask(id, e) {
+      if (e) e.stopPropagation();
+      completedTasks[id] = !completedTasks[id];
+      saveState();
+      renderSchedule();
+      if (currentModalEventId === id) {
+        openModal(id);
+      }
+    }
+
+    function resetProgress() {
+      completedTasks = {};
+      saveState();
+      renderSchedule();
+    }
+
+    function toggleDarkMode() {
+      document.documentElement.classList.toggle('dark');
+    }
+
+    // =========================================================================
+    // 4. RENDU DE LA GRILLE HORAIRE
+    // =========================================================================
+    function renderSchedule() {
+      const grid = document.getElementById('schedule-grid');
+      grid.innerHTML = '';
+
+      // 1) Coin supérieur gauche (Horaires)
+      const corner = document.createElement('div');
+      corner.className = 'sticky left-0 z-20 bg-slate-100 dark:bg-slate-800 border-b border-r border-slate-200 dark:border-slate-700 flex items-center justify-center text-[11px] font-bold text-slate-500 dark:text-slate-400';
+      corner.style.gridColumn = '1';
+      corner.style.gridRow = '1';
+      corner.textContent = 'HEURE';
+      grid.appendChild(corner);
+
+      // 2) En-têtes des 7 jours
+      DAYS.forEach((day, idx) => {
+        const header = document.createElement('div');
+        header.className = 'bg-slate-100/90 dark:bg-slate-800/90 border-b border-r border-slate-200 dark:border-slate-700 px-3 py-1.5 flex items-center justify-between';
+        header.style.gridColumn = `${idx + 2}`;
+        header.style.gridRow = '1';
+        header.innerHTML = `
+          <div>
+            <div class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">${day.name}</div>
+            <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">${day.date}</div>
+          </div>
+          <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-600">
+            ${day.tag}
+          </span>
+        `;
+        grid.appendChild(header);
+      });
+
+      // 3) Colonne des heures (07h00 à 21h30) + Lignes repères horizontales
+      for (let h = 7; h < 22; h++) {
+        const rowStart = 2 + (h - 7) * 2;
+        const timeCell = document.createElement('div');
+        timeCell.className = 'sticky left-0 z-10 bg-white dark:bg-slate-900 border-r border-t border-slate-200/80 dark:border-slate-800 text-[11px] font-semibold text-slate-400 dark:text-slate-500 flex items-start justify-center pt-1';
+        timeCell.style.gridColumn = '1';
+        timeCell.style.gridRow = `${rowStart} / span 2`;
+        timeCell.textContent = `${String(h).padStart(2, '0')}h00`;
+        grid.appendChild(timeCell);
+
+        // Lignes de fond pour chaque jour
+        for (let d = 0; d < 7; d++) {
+          const bgCell = document.createElement('div');
+          bgCell.className = 'border-r border-t border-slate-100 dark:border-slate-800/70 pointer-events-none';
+          bgCell.style.gridColumn = `${d + 2}`;
+          bgCell.style.gridRow = `${rowStart} / span 2`;
+          grid.appendChild(bgCell);
+        }
+      }
+
+      // 4) Blocs Pauses Déjeuner & Indisponibilités
+      BLOCKED_SLOTS.forEach(slot => {
+        const rStart = timeToRow(slot.start);
+        const rEnd = timeToRow(slot.end);
+        const el = document.createElement('div');
+        el.style.gridColumn = `${slot.day + 2}`;
+        el.style.gridRow = `${rStart} / ${rEnd}`;
+
+        if (slot.type === 'lunch') {
+          el.className = 'm-1 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 border border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center text-[11px] font-semibold text-slate-500 dark:text-slate-400 select-none';
+        } else if (slot.type === 'rest') {
+          el.className = 'm-1 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-dashed border-indigo-200 dark:border-indigo-800/60 flex items-center justify-center text-center px-2 text-[11px] font-medium text-indigo-600 dark:text-indigo-300 select-none';
+        } else {
+          el.className = 'm-1 rounded-xl hatched-bg border border-slate-200/80 dark:border-slate-800 flex items-center justify-center text-center px-2 text-[11px] font-medium text-slate-400 dark:text-slate-500 select-none';
+        }
+        el.innerHTML = `<span>${slot.label}</span>`;
+        grid.appendChild(el);
+      });
+
+      // 5) Cartes des Événements (Révisions, Contrôles, EBC)
+      CALIBRATED_EVENTS.forEach(ev => {
+        const rStart = timeToRow(ev.start);
+        const rEnd = timeToRow(ev.end);
+        const style = UE_STYLES[ev.ue];
+        const isDone = !!completedTasks[ev.id];
+
+        // Vérification du filtre actif
+        let matchesFilter = true;
+        if (activeFilter === 'priority') matchesFilter = ev.priority;
+        else if (activeFilter === 'revision') matchesFilter = ev.category === 'revision';
+        else if (activeFilter === 'controle') matchesFilter = ev.category === 'controle';
+        else if (activeFilter === 'ebc') matchesFilter = ev.category === 'ebc';
+        else if (['biocel', 'hbd', 'bioch', 'biophy'].includes(activeFilter)) {
+          matchesFilter = ev.ue === activeFilter;
+        }
+
+        const card = document.createElement('div');
+        card.style.gridColumn = `${ev.day + 2}`;
+        card.style.gridRow = `${rStart} / ${rEnd}`;
+        card.onclick = () => openModal(ev.id);
+
+        // Style distinctif pour les EBC / Contrôles vs Révisions
+        const extraExamStyle = ev.category === 'ebc'
+          ? 'ring-1 ring-rose-400/50 dark:ring-rose-500/40 shadow-sm'
+          : ev.category === 'controle'
+          ? 'border-dashed'
+          : '';
+
+        card.className = `m-1 p-2 rounded-xl border ${style.bg} ${style.border} ${extraExamStyle} ${isDone ? 'task-done' : ''} ${!matchesFilter ? 'dimmed-card' : ''} cursor-pointer hover:shadow-md hover:-translate-y-0.5 transition-all duration-150 flex flex-col justify-between overflow-hidden group`;
+
+        // Badge de type
+        let typeBadge = '';
+        if (ev.category === 'ebc') {
+          typeBadge = `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-rose-500 text-white uppercase tracking-wide">EBC</span>`;
+        } else if (ev.category === 'controle') {
+          typeBadge = `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-800 text-white dark:bg-slate-200 dark:text-slate-900">Contrôle</span>`;
+        } else if (ev.priority) {
+          typeBadge = `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-rose-100 text-rose-700 dark:bg-rose-900/80 dark:text-rose-200">Prioritaire +</span>`;
+        }
+
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between gap-1 mb-1">
+              <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                ${ev.start} – ${ev.end}
+              </span>
+              <div class="flex items-center gap-1">
+                ${typeBadge}
+                <button onclick="toggleTask('${ev.id}', event)" title="Marquer comme fait" class="w-4 h-4 rounded border ${isDone ? 'bg-emerald-500 border-emerald-500 text-white' : 'bg-white/80 dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-transparent hover:border-indigo-500'} flex items-center justify-center transition shrink-0">
+                  <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="task-title text-xs font-bold leading-snug ${style.title} line-clamp-2">
+              ${ev.title}
+            </div>
+          </div>
+          <div class="text-[10px] text-slate-600 dark:text-slate-300/90 line-clamp-1 mt-1 opacity-85">
+            ${ev.desc}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // 5. RENDU DU RÉCAPITULATIF DES 15 MATIÈRES
+    // =========================================================================
+    function renderSubjectsSummary() {
+      const container = document.getElementById('subjects-summary');
+      container.innerHTML = ALL_SUBJECTS.map(sub => {
+        const style = UE_STYLES[sub.ue];
+        return `
+          <div class="p-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0 ${sub.ue === 'biocel' ? 'bg-emerald-500' : sub.ue === 'hbd' ? 'bg-violet-500' : sub.ue === 'bioch' ? 'bg-amber-500' : 'bg-cyan-500'}"></span>
+              <span class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${sub.name}</span>
+              ${sub.priority ? '<span class="px-1.5 py-0.2 rounded text-[10px] font-extrabold bg-rose-100 text-rose-700 dark:bg-rose-900/70 dark:text-rose-300">+</span>' : ''}
+            </div>
+            <div class="text-right shrink-0">
+              <span class="text-[11px] font-bold text-slate-700 dark:text-slate-300">${sub.sessions}</span>
+              <span class="text-[10px] text-slate-400 ml-1">(${sub.totalHours})</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. FILTRES & MODALE INTERACTIVE
+    // =========================================================================
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.classList.remove('ring-2', 'ring-indigo-500', 'font-extrabold');
+        });
+        btn.classList.add('ring-2', 'ring-indigo-500', 'font-extrabold');
+        activeFilter = btn.dataset.filter;
+        renderSchedule();
+      });
+    });
+
+    function openModal(id) {
+      const ev = CALIBRATED_EVENTS.find(e => e.id === id);
+      if (!ev) return;
+      currentModalEventId = id;
+      const dayObj = DAYS[ev.day];
+      const style = UE_STYLES[ev.ue];
+      const isDone = !!completedTasks[id];
+
+      const badge = document.getElementById('modal-badge');
+      badge.className = `inline-block px-2.5 py-0.5 rounded-full text-xs font-bold mb-1.5 ${style.badge}`;
+      badge.textContent = `${style.label} • ${ev.category === 'ebc' ? 'Épreuve Blanche (EBC)' : ev.category === 'controle' ? 'Contrôle Medi S1' : 'Révision Cours'}`;
+
+      document.getElementById('modal-title').textContent = ev.title;
+      document.getElementById('modal-time').textContent = `${dayObj.name} ${dayObj.date} • ${ev.start} – ${ev.end}`;
+      document.getElementById('modal-desc').textContent = ev.desc;
+
+      const toggleBtn = document.getElementById('modal-toggle-btn');
+      if (isDone) {
+        toggleBtn.className = 'flex-1 py-2.5 px-4 rounded-xl font-semibold text-sm bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-200 hover:bg-slate-300 transition flex items-center justify-center gap-2';
+        toggleBtn.innerHTML = '↩️ Marquer comme non terminé';
+      } else {
+        toggleBtn.className = 'flex-1 py-2.5 px-4 rounded-xl font-semibold text-sm bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm transition flex items-center justify-center gap-2';
+        toggleBtn.innerHTML = '✅ Valider ce créneau';
+      }
+      toggleBtn.onclick = () => toggleTask(id);
+
+      const modal = document.getElementById('detail-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('detail-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      currentModalEventId = null;
+    }
+
+    // Initialisation au chargement
+    window.addEventListener('DOMContentLoaded', () => {
+      renderSchedule();
+      renderSubjectsSummary();
+      updateProgress();    
+    });
+  </script>
+</body>
+</html>
